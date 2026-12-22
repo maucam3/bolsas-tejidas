@@ -1,6 +1,7 @@
 // Service worker: guarda la tienda para que abra sin internet.
-const CACHE = 'lc-v6';
-const SHELL = ['./', 'index.html', 'styles.css', 'colores.js', 'luz.js', 'app.js', 'estudio.js', 'prototipo/recolor.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/mark-96.png', 'img/logo.jpg'];
+const CACHE = 'lc-v7';
+const SHELL = ['./', 'index.html', 'styles.css', 'colores.js', 'escena.js', 'app.js', 'estudio.js', 'portada.js', 'proceso.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/mark-96.png', 'img/logo.jpg',
+  ...['vino-1', 'negra-1', 'rayas-1', 'cordon-1'].flatMap(v => [`img/${v}-corte.webp`, `img/${v}-mapa.jpg`, `img/${v}-mini.webp`])];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

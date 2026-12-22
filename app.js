@@ -1,7 +1,6 @@
 // Interfaz general: pedido, efectos al bajar por la página y app instalable.
 
 const $ = s => document.querySelector(s);
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- Utilidades ----------
 function store(key, val) {
@@ -19,20 +18,11 @@ function toast(msg) {
   toast.timer = setTimeout(() => t.classList.remove('show'), 2600);
 }
 
-function confetti(colors) {
-  if (still) return;
-  const box = $('#confetti');
-  for (let i = 0; i < 36; i++) {
-    const s = document.createElement('span');
-    s.style.background = colors[i % colors.length];
-    s.style.left = 50 + (Math.random() - 0.5) * 30 + 'vw';
-    s.style.setProperty('--dx', (Math.random() - 0.5) * 600 + 'px');
-    s.style.setProperty('--dy', -(200 + Math.random() * 300) + 'px');
-    s.style.setProperty('--r', Math.random() * 720 + 'deg');
-    s.style.animationDelay = Math.random() * 0.15 + 's';
-    box.appendChild(s);
-    setTimeout(() => s.remove(), 1600);
-  }
+// Cambia un texto deslizando el viejo hacia arriba y el nuevo desde abajo.
+function rodar(el, texto) {
+  if (el.textContent === texto) return;
+  el.textContent = texto;
+  if (!quieto) el.animate([{ transform: 'translateY(.7em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -46,121 +36,102 @@ function addToOrder(item) {
   if (same) same.qty++;
   else order.push({ ...item, qty: 1, id: Date.now() + Math.random() });
   saveOrder();
-  const btn = $('#cartOpen');
-  btn.classList.remove('bump'); void btn.offsetWidth; btn.classList.add('bump');
-  toast(`“${item.name}” añadida a tu pedido`);
 }
 
 function saveOrder() { store('lc-pedido', order); renderOrder(); }
 
+const piezas = n => `${n} ${n === 1 ? 'bolsa' : 'bolsas'}`;
+
+// Se actualiza cada renglón en su lugar (sin volver a armar la lista) para poder animarlo.
 function renderOrder() {
-  const count = order.reduce((n, i) => n + i.qty, 0);
-  $('#cartCount').textContent = count;
+  const count = order.reduce((n, i) => n + i.qty, 0), box = $('#cartItems');
+  rodar($('#cartCount'), String(count));
   $('#cartCount').classList.toggle('show', count > 0);
+  $('#cartOpen').setAttribute('aria-label', count ? `Abrir tu pedido, ${piezas(count)}` : 'Abrir tu pedido');
   $('#checkout').disabled = !order.length;
-  $('#cartItems').innerHTML = order.length ? order.map(i => {
+  box.querySelector('.empty')?.remove();
+  for (const el of box.querySelectorAll('.ci:not(.sale)')) if (!order.some(i => String(i.id) === el.dataset.id)) cerrar(el);
+  for (const i of order) {
+    const ya = [...box.querySelectorAll('.ci:not(.sale)')].find(el => el.dataset.id === String(i.id));
+    if (ya) { rodar(ya.querySelector('.n'), String(i.qty)); continue; }
     const c = i.color && byId(COLORS, i.color);
-    return `<div class="ci">
+    const el = document.createElement('div');
+    el.className = 'ci'; el.dataset.id = i.id;
+    el.innerHTML = `<div class="ci-in">
       <img class="ci-art" src="${esc(i.thumb)}" alt="">
       <div class="ci-info">
         <b>${esc(i.name)}</b>
-        <span class="muted">${c ? `<i class="dot" style="--c:${c.hex}"></i>En ${esc(c.name)} (simulación)` : 'Color original'}</span>
+        <span class="muted">${c ? `<svg class="mini-ovillo" style="color:${c.hex}" aria-hidden="true"><use href="#ovillo"/></svg>En ${esc(c.name)} (simulación)` : 'Color original'}</span>
         <div class="qty">
-          <button data-dec="${i.id}" aria-label="Quitar una">−</button><span>${i.qty}</span><button data-inc="${i.id}" aria-label="Añadir una">+</button>
-          <button class="link" data-del="${i.id}">Quitar</button>
+          <button data-do="menos" aria-label="Quitar una">−</button><span class="n">${Number(i.qty)}</span><button data-do="mas" aria-label="Añadir una">+</button>
+          <button class="link" data-do="quitar">Quitar</button>
         </div>
-      </div>
-    </div>`;
-  }).join('') : `<div class="empty"><p>Tu pedido está vacío.</p><p class="muted">Elige una bolsa en el estudio y aparecerá aquí.</p></div>`;
+      </div></div>`;
+    box.append(el);
+  }
+  if (!order.length) {
+    const v = document.createElement('div');
+    v.className = 'empty';
+    v.innerHTML = '<p>Tu pedido está vacío.</p><p class="muted">Elige una bolsa en el estudio y aparecerá aquí.</p>';
+    box.append(v);
+  }
+}
+
+function cerrar(el) {
+  el.classList.add('sale'); el.inert = true;
+  if (quieto) return el.remove();
+  el.animate([{ height: el.offsetHeight + 'px', opacity: 1 }, { height: 0, opacity: 0, transform: 'translateX(40px)' }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => el.remove();
 }
 
 $('#cartItems').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const find = id => order.find(i => String(i.id) === id);
-  if (b.dataset.inc) find(b.dataset.inc).qty++;
-  if (b.dataset.dec) { const it = find(b.dataset.dec); it.qty--; if (!it.qty) order = order.filter(x => x !== it); }
-  if (b.dataset.del) order = order.filter(x => String(x.id) !== b.dataset.del);
+  const b = e.target.closest('button'), fila = e.target.closest('.ci');
+  if (!b || !fila) return;
+  const it = order.find(i => String(i.id) === fila.dataset.id);
+  if (!it) return;
+  if (b.dataset.do === 'mas') it.qty++;
+  if (b.dataset.do === 'menos') it.qty--;
+  if (b.dataset.do === 'quitar' || !it.qty) {
+    order = order.filter(x => x !== it);
+    $('#cartClose').focus({ preventScroll: true });   // el botón que tenía el foco desaparece
+  }
   saveOrder();
 });
 
-const openCart = open => document.body.classList.toggle('cart-open', open);
+function openCart(open) {
+  document.body.classList.toggle('cart-open', open);
+  $('#drawer').inert = !open;
+  (open ? $('#cartClose') : $('#cartOpen')).focus({ preventScroll: true });
+}
 $('#cartOpen').addEventListener('click', () => openCart(true));
 $('#cartClose').addEventListener('click', () => openCart(false));
 $('#scrim').addEventListener('click', () => openCart(false));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') openCart(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('cart-open')) openCart(false); });
 
-$('#checkout').addEventListener('click', () => {
-  order = [];
-  saveOrder();
-  openCart(false);
-  confetti(['#0a62b4', '#00a3e6', '#ffffff', '#9ca1a8']);
-  toast('Esto es una demostración: todavía no se envían pedidos reales');
-});
+$('#checkout').addEventListener('click', () => toast('Todavía no se envían pedidos. Tu lista sigue guardada aquí.'));
+
+// La bolsa vuela al pedido en arco, y el broche se abre para recibirla.
+function volarAlPedido(src, desde) {
+  const btn = $('#cartOpen');
+  const recibe = () => { btn.classList.remove('traga'); void btn.offsetWidth; btn.classList.add('traga'); };
+  if (quieto) return recibe();
+  const a = desde.getBoundingClientRect(), b = btn.getBoundingClientRect();
+  const h = Math.min(a.height * .5, 300), w = h * 336 / 360;
+  const x0 = a.left + a.width / 2 - w / 2, y0 = Math.max(60, a.top + a.height / 2 - h / 2);
+  const dx = b.left + b.width / 2 - w / 2 - x0, dy = b.top + b.height / 2 - h / 2 - y0;
+  const caja = document.createElement('div'), im = new Image();
+  caja.className = 'vuela'; caja.style.cssText = `left:${x0}px;top:${y0}px;width:${w}px`;
+  im.src = src; im.alt = ''; caja.append(im); document.body.append(caja);
+  const o = { duration: 760, fill: 'forwards' };
+  caja.animate([{ transform: 'none' }, { transform: `translateX(${dx}px)` }], { ...o, easing: 'cubic-bezier(.3,0,.7,1)' });
+  im.animate([
+    { transform: 'none', opacity: 0 }, { transform: 'translateY(-14px) scale(1.04)', opacity: 1, offset: .18 },
+    { transform: `translateY(${dy}px) scale(.09) rotate(14deg)`, opacity: 1 },
+  ], { ...o, easing: 'cubic-bezier(.5,-.1,.4,1)' });
+  setTimeout(() => btn.classList.add('abre'), 380);
+  setTimeout(() => { caja.remove(); btn.classList.remove('abre'); recibe(); }, 760);
+}
 
 renderOrder();
-
-// ---------- Efectos al bajar por la página ----------
-// Los elementos .reveal aparecen al entrar en pantalla; las ventanas abren sus postigos.
-const revealer = new IntersectionObserver(entries => {
-  for (const en of entries) if (en.isIntersecting) { en.target.classList.add('in'); revealer.unobserve(en.target); }
-}, { threshold: .25 });
-document.querySelectorAll('.reveal, .window').forEach(el => revealer.observe(el));
-
-// El hilo del proceso: se teje mientras bajas y va "cosiendo" cada paso.
-(function thread() {
-  const list = $('.process'), svg = $('#thread');
-  if (!list || !svg) return;
-  const steps = [...list.children];
-  let len = 1;
-
-  function layout() {
-    const box = list.getBoundingClientRect();
-    const pts = steps.map(li => {
-      const r = li.querySelector('.pn').getBoundingClientRect();
-      return [r.left - box.left + r.width / 2, r.top - box.top + r.height / 2];
-    });
-    const vertical = pts.length > 1 && Math.abs(pts[1][0] - pts[0][0]) < 20;
-    let d;
-    if (vertical) {
-      // Una columna: el hilo baja por el margen izquierdo, pasando por cada número como un botón cosido.
-      const x = pts[0][0];
-      d = `M${x - 18},${pts[0][1] - 70} Q${x},${pts[0][1] - 50} ${x},${pts[0][1]}`;
-      for (let i = 1; i < pts.length; i++) {
-        const y0 = pts[i - 1][1], y1 = pts[i][1], m = (y0 + y1) / 2;
-        d += ` C${x + 16},${m - 20} ${x - 16},${m + 20} ${x},${y1}`;
-      }
-    } else {
-      // Varias columnas: arcos por encima de las tarjetas, de número en número.
-      d = `M${pts[0][0] - 40},${pts[0][1] - 110} Q${pts[0][0] - 10},${pts[0][1] - 90} ${pts[0][0]},${pts[0][1]}`;
-      for (let i = 1; i < pts.length; i++) {
-        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-        const lift = Math.min(y0, y1) - 125;
-        d += ` C${x0 + 30},${lift} ${x1 - 30},${lift} ${x1},${y1}`;
-      }
-    }
-    svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
-    svg.querySelectorAll('path').forEach(p => p.setAttribute('d', d));
-    len = svg.querySelector('.draw').getTotalLength();
-    // Posición de cada número a lo largo del hilo, para "encender" el paso cuando llega.
-    steps.forEach((li, i) => { li.dataset.at = i / Math.max(1, steps.length - 1) * .92 + .04; });
-    tick();
-  }
-
-  function tick() {
-    const r = list.getBoundingClientRect(), vh = innerHeight;
-    const p = still ? 1 : Math.min(1, Math.max(0, (vh * .85 - r.top) / (r.height + vh * .25)));
-    const draw = svg.querySelector('.draw');
-    draw.style.strokeDasharray = len;
-    draw.style.strokeDashoffset = len * (1 - p);
-    steps.forEach(li => li.classList.toggle('on', p >= +li.dataset.at));
-  }
-
-  addEventListener('scroll', tick, { passive: true });
-  addEventListener('resize', layout);
-  document.fonts?.ready.then(layout);
-  layout();
-})();
 
 // ---------- App instalable ----------
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
