@@ -11,7 +11,7 @@
 - **The window**: a real bag, cut out from its photo, sits on a wrought-iron window. Drag the moon and its light moves across the stitches.
 - **The studio**: four real bags on one stage. Swipe to change bag, tap to look closely, tilt with the mouse.
 - **Try another color**: the bag is re-knitted stitch by stitch in the new color, keeping the texture of the photo.
-- **How it is made**: the bag knits itself, row by row, as you scroll.
+- **How it is made**: the bag knits itself, row by row, as you scroll. At the end night falls and it hops onto the window sill, lit by the rising moon.
 - Respects *reduced motion* and falls back to plain photos without WebGL2.
 - **Order list** stored in the browser, with a thumbnail of the chosen color (sending is simulated; prices pending).
 - **Share**: copies a link to the exact bag and color.

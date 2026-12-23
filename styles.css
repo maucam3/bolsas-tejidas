@@ -1,5 +1,6 @@
 @property --mx { syntax: '<percentage>'; inherits: false; initial-value: 155%; }
 @property --my { syntax: '<percentage>'; inherits: false; initial-value: -5%; }
+@property --fondo { syntax: '<color>'; inherits: true; initial-value: #fff; }
 /* Colores del logo de Lilián Cuevas: cielo azul de noche, fierro forjado, plata y luna. */
 :root {
   --azul-0: #02357a;
@@ -188,11 +189,15 @@ p { text-wrap: pretty; }
 .hecho .t2 path { stroke-dashoffset: 0; transition: stroke-dashoffset .4s ease-out .2s; }
 
 /* ---------- Proceso ---------- */
-.proceso { overflow-x: clip; background: #fff; padding: clamp(56px, 7vw, 100px) 0 0; }
+.proceso { --fondo: #fff; overflow-x: clip; background: var(--fondo); transition: --fondo .8s, color .8s; padding: clamp(56px, 7vw, 100px) 0 0; }
 .proceso-in { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 80px); }
 .taller { position: sticky; top: calc(68px + (100svh - 68px - min(48vw, 620px, 80svh)) / 2); align-self: start; width: min(100%, 620px, 80svh); aspect-ratio: 1; margin: 0 auto 8svh; }
 .taller > .lugar { position: absolute; width: 90%; left: 2%; top: 6%; }
 .taller > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.proceso.llego { --fondo: #034a9e; color: #fff; }        /* el mismo azul con que empieza el pie */
+.llegada { position: absolute; width: 86%; left: 7%; top: 9.750%; aspect-ratio: 600 / 640; opacity: 0; }
+.llegada > svg:first-child { width: 100%; height: 100%; }
+.llegada-luna { position: absolute; left: 0; top: 0; width: 16%; aspect-ratio: 1; opacity: 0; overflow: visible; filter: drop-shadow(0 0 22px rgba(205, 232, 255, .55)); }
 .hebra { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .hebra path { fill: none; stroke-width: 5; stroke-linecap: round; }
 .bola { position: absolute; left: 0; top: 0; overflow: visible; max-width: none; }
@@ -201,7 +206,8 @@ p { text-wrap: pretty; }
 .pasos li { min-height: 78svh; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; transition: opacity .45s; }
 .lista + .pasos li:not(.on) { opacity: .3; }
 .pasos h3 { font-size: clamp(30px, 3.400vw, 44px); }
-.pasos p { margin: 12px 0 0; font-size: 19px; color: var(--gris); max-width: 26em; }
+.pasos p { margin: 12px 0 0; font-size: 19px; color: var(--gris); max-width: 26em; transition: color .8s; }
+.llego .pasos p { color: #fff; } .llego .btn-tinta { background: #fff; color: var(--azul-0); }
 .pasos .btn { margin-top: 24px; }
 
 /* ---------- Pie ---------- */
@@ -261,7 +267,7 @@ p { text-wrap: pretty; }
   .escenario { width: min(100%, 560px); min-width: 0; }
   .proceso-in { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .taller { top: 68px; width: min(100%, 46svh); margin: 12px auto 0; z-index: 1; }
-  .taller::before { content: ''; position: absolute; inset: -12px -50vw 0; background: linear-gradient(#fff 92%, transparent); }
+  .taller::before { content: ''; position: absolute; inset: -12px -50vw 0; background: linear-gradient(var(--fondo) 92%, transparent); }
   .pasos { padding-bottom: 6svh; }
   .pasos li { min-height: 48svh; }
   .star:first-child { display: none; }

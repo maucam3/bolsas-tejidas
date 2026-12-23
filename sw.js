@@ -1,6 +1,7 @@
 // Service worker: guarda la tienda para que abra sin internet.
-const CACHE = 'lc-v7';
+const CACHE = 'lc-v8';
 const SHELL = ['./', 'index.html', 'styles.css', 'colores.js', 'escena.js', 'app.js', 'estudio.js', 'portada.js', 'proceso.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/mark-96.png', 'img/logo.jpg',
+  'img/vino-tejido-corte.webp', 'img/vino-tejido-mapa.jpg',
   ...['vino-1', 'negra-1', 'rayas-1', 'cordon-1'].flatMap(v => [`img/${v}-corte.webp`, `img/${v}-mapa.jpg`, `img/${v}-mini.webp`])];
 
 self.addEventListener('install', e => {

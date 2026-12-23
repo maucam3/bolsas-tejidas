@@ -79,6 +79,7 @@
         <div class="ventana" id="ventana">
           <button class="luna" id="luna" aria-label="Luna. Arrástrala, o usa las flechas, para mover la luz sobre la bolsa"><svg aria-hidden="true"><use href="#s-luna"/></svg></button>
           <svg class="marco" viewBox="0 0 600 640" aria-hidden="true">
+            <g id="fierros">
             <g fill="none" stroke="#14181d" stroke-width="9" stroke-linecap="round">
               <path d="M70 74c48 0 62 20 62 42s-32 30-38 10 20-20 20-8"/>
               <path d="M530 74c-48 0-62 20-62 42s32 30 38 10-20-20-20-8"/>
@@ -94,6 +95,7 @@
             <g fill="url(#fierroH)"><rect x="36" y="104" width="34" height="14" rx="6"/><rect x="530" y="104" width="34" height="14" rx="6"/><rect x="36" y="500" width="34" height="14" rx="6"/><rect x="530" y="500" width="34" height="14" rx="6"/></g>
             <rect x="0" y="560" width="600" height="26" rx="7" fill="url(#fierroH)"/>
             <rect x="22" y="586" width="556" height="12" rx="5" fill="#0c0f13"/>
+            </g>
           </svg>
           <img class="lugar" id="heroLugar" src="img/vino-1-corte.webp" alt="Bolsa tejida color vino con boquilla dorada, sobre el borde de una ventana de fierro" width="1200" height="1200">
           <canvas id="heroCanvas" aria-hidden="true"></canvas>
@@ -148,6 +150,13 @@
         <h2>Así nace tu bolsa</h2>
         <div class="proceso-in">
           <div class="taller" id="taller" aria-hidden="true">
+            <svg class="llegada-luna" id="llegadaLuna"><use href="#s-luna"/></svg>
+            <div class="llegada" id="llegada">
+              <svg viewBox="0 0 600 640"><use href="#fierros"/></svg>
+              <svg class="star" style="--s:20px;left:62%;top:19%"><use href="#estrella"/></svg>
+              <svg class="star" style="--s:13px;left:78%;top:27%;--d:-1.2s"><use href="#estrella"/></svg>
+              <svg class="star" style="--s:11px;left:47%;top:28%;--d:-2.1s"><use href="#estrella"/></svg>
+            </div>
             <img class="lugar" id="tallerLugar" src="img/vino-1-corte.webp" alt="" width="1200" height="1200" loading="lazy">
             <canvas id="tallerCanvas"></canvas>
             <svg class="hebra"><path id="hebra" d=""/></svg>

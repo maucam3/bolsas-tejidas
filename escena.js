@@ -27,10 +27,11 @@ class Resorte {
 
 const VERT = `#version 300 es
 in vec2 p; out vec2 uv;
-uniform vec2 res; uniform vec3 caja; uniform float giro;
+uniform vec2 res; uniform vec3 caja; uniform float giro, aplasta;
 void main() {
   uv = p;
-  vec2 q = (p - vec2(.5, .15)) * caja.z;
+  vec2 e = vec2(.5 + (p.x - .5) * (1. + aplasta * .6), ${BASE} + (p.y - ${BASE}) * (1. - aplasta));   // se achata contra el piso
+  vec2 q = (e - vec2(.5, .15)) * caja.z;
   float s = sin(giro), c = cos(giro);
   q = vec2(c * q.x - s * q.y, s * q.x + c * q.y) + caja.xy + vec2(.5, .15) * caja.z;
   gl_Position = vec4(q.x / res.x * 2. - 1., 1. - q.y / res.y * 2., 0., 1.);
@@ -44,7 +45,7 @@ uniform vec2 incl, luz, ys;        // inclinación, luz (en coordenadas de la bo
 uniform vec3 ca, cb;               // color anterior y nuevo (lineal)
 uniform float ua, ub, onda;        // 0 = original, 1 = teñida; avance del cambio
 uniform float ref, noche, teje, alfa;
-uniform int modo;                  // 0 completa, 1 solo hilo, 2 solo herraje, 3 sombra
+uniform int modo;                  // 0 completa, 1 tejiéndose (con una vista sin herraje), 2 solo herraje, 3 sombra
 const float N = 20.;
 
 vec3 aLin(vec3 v) { return mix(v / 12.92, pow((v + .055) / 1.055, vec3(2.4)), step(.04045, v)); }
@@ -72,11 +73,6 @@ void main() {
 
   vec4 c = texture(tA, t);
   vec3 m = texture(tB, t).rgb;
-  if (modo == 1 && m.g < .6 && t.y > .2 && t.y < .4) {        // el asa tapa puntadas: se rellenan con las vecinas
-    vec2 q = t + vec2(0., .04);
-    if (texture(tB, q).g < .8) q = t - vec2(.0, .045);
-    if (texture(tB, q).g > .8) { c = texture(tA, q); m = texture(tB, q).rgb; }
-  }
   if (c.a < .004) { o = vec4(0.); return; }
   vec3 base = c.rgb / c.a;
   float hilo = smoothstep(.25, .75, m.g);
@@ -116,12 +112,13 @@ void main() {
 
   float vis = 1.;
   if (modo == 1) {
-    float lado = par < 1. ? t.x : 1. - t.x;
-    float orden = (r + lado) / N;
+    float h = clamp(r, 0., N - 1.);                    // las orillas van con la primera y la última hilera
+    float lado = mod(h, 2.) < 1. ? t.x : 1. - t.x;
+    float orden = (h + lado) / N;
     float ya = 1. - smoothstep(teje - .004, teje + .004, orden);
     float frente = ya * smoothstep(teje - .035, teje, orden) * step(.001, teje) * step(teje, .999);
     col = mix(vec3(.55, .68, .84) * (.5 + m.r), col + frente * .3, ya);
-    vis = max(hilo, step(.2, t.y) * step(.5, m.g)) * mix(.16, 1., ya);
+    vis = mix(.16, 1., ya);
   }
   if (modo == 2) vis = 1. - hilo;
   float al = c.a * vis * alfa;
@@ -235,6 +232,7 @@ class Escena {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, par[1]);
     gl.uniform3f(u.caja, b.x, b.y, b.lado);
     gl.uniform1f(u.giro, b.giro || 0);
+    gl.uniform1f(u.aplasta, b.aplasta || 0);
     gl.uniform2fv(u.incl, b.incl || [0, 0]);
     gl.uniform2fv(u.luz, b.luz || [.25, 0]);
     gl.uniform2fv(u.ys, b.ys || [.19, .8]);
